@@ -1,0 +1,12 @@
+{
+  "name": "SiteLedger — Material & Site Log",
+  "short_name": "SiteLedger",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1F2421",
+  "theme_color": "#1F2421",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

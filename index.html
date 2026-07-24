@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>SiteLedger — Material &amp; Site Log</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#1F2421" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --charcoal:#1F2421;
+    --charcoal-2:#282E2A;
+    --concrete:#8C8C82;
+    --concrete-light:#E7E4DA;
+    --paper:#F5F3EE;
+    --ochre:#B8562F;
+    --ochre-dark:#8F4324;
+    --safety:#F2C94C;
+    --alert:#C0392B;
+    --ok:#5A8F5A;
+    --line: rgba(255,255,255,0.08);
+    --line-dark: rgba(0,0,0,0.08);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--charcoal);
+    color:var(--paper);
+    font-family:'IBM Plex Sans', sans-serif;
+    overscroll-behavior-y: none;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{
+    max-width:480px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    background:
+      linear-gradient(180deg, var(--charcoal-2) 0%, var(--charcoal) 220px);
+  }
+
+  /* ---------- Header ---------- */
+  header.topbar{
+    padding:18px 18px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:1px solid var(--line);
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .brand .mark{
+    width:34px;height:34px;
+    background:repeating-linear-gradient(45deg, var(--safety), var(--safety) 6px, var(--charcoal) 6px, var(--charcoal) 12px);
+    border-radius:4px;
+    flex-shrink:0;
+    border:2px solid var(--charcoal);
+    box-shadow:0 0 0 1px var(--safety);
+  }
+  .brand h1{
+    font-family:'Archivo Black', sans-serif;
+    font-size:16px;
+    letter-spacing:0.5px;
+    margin:0;
+    text-transform:uppercase;
+  }
+  .brand .sub{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    color:var(--concrete);
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+  .sync-pill{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    padding:5px 9px;
+    border-radius:20px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    border:1px solid var(--line);
+    color:var(--concrete);
+  }
+  .sync-pill .dot{width:6px;height:6px;border-radius:50%;background:var(--concrete);}
+  .sync-pill.pending .dot{background:var(--safety); animation:pulse 1.4s infinite;}
+  .sync-pill.pending{color:var(--safety); border-color:rgba(242,201,76,0.35);}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+
+  /* ---------- Site strip ---------- */
+  .site-strip{
+    display:flex;
+    gap:8px;
+    padding:14px 18px 6px;
+    overflow-x:auto;
+  }
+  .site-chip{
+    flex-shrink:0;
+    padding:8px 13px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.4px;
+    text-transform:uppercase;
+    color:var(--concrete);
+    background:transparent;
+    cursor:pointer;
+  }
+  .site-chip[data-site="road"].active{background:var(--ochre); border-color:var(--ochre); color:#fff;}
+  .site-chip[data-site="crusher"].active{background:var(--concrete); border-color:var(--concrete); color:var(--charcoal);}
+  .site-chip[data-site="rmc"].active{background:#5C7A8A; border-color:#5C7A8A; color:#fff;}
+  .site-chip[data-site="hotmix"].active{background:var(--safety); border-color:var(--safety); color:var(--charcoal);}
+
+  /* ---------- Main content ---------- */
+  main{flex:1; padding:8px 18px 100px;}
+  .view{display:none;}
+  .view.active{display:block; animation:fadein 0.18s ease;}
+  @keyframes fadein{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  /* Dashboard */
+  .hero-stat{
+    background:var(--charcoal-2);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:18px;
+    margin:10px 0 14px;
+  }
+  .hero-stat .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    color:var(--concrete);
+    text-transform:uppercase;
+    letter-spacing:1px;
+  }
+  .hero-stat .big{
+    font-family:'Oswald', sans-serif;
+    font-size:38px;
+    font-weight:600;
+    margin:4px 0 0;
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  .hero-stat .big small{font-size:14px; color:var(--concrete); font-weight:400;}
+  .range-toggle{display:flex; gap:6px; margin:14px 0 10px;}
+  .range-toggle button{
+    flex:1;
+    padding:8px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--concrete);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    cursor:pointer;
+  }
+  .range-toggle button.active{background:var(--paper); color:var(--charcoal); border-color:var(--paper);}
+
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0;}
+  .stat-card{
+    background:var(--charcoal-2);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:12px 14px;
+  }
+  .stat-card .label{font-family:'IBM Plex Mono', monospace; font-size:9px; text-transform:uppercase; letter-spacing:0.6px; color:var(--concrete);}
+  .stat-card .value{font-family:'Oswald', sans-serif; font-size:20px; margin-top:4px;}
+  .stat-card .value.alert{color:var(--safety);}
+
+  .section-title{
+    font-family:'Oswald', sans-serif;
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--concrete);
+    margin:22px 0 10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .section-title::after{content:""; flex:1; height:1px; background:var(--line);}
+
+  .bar-row{display:flex; align-items:center; gap:10px; margin-bottom:9px;}
+  .bar-row .bar-label{width:74px; flex-shrink:0; font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--concrete); text-transform:uppercase;}
+  .bar-track{flex:1; height:16px; background:var(--charcoal-2); border-radius:4px; overflow:hidden; border:1px solid var(--line);}
+  .bar-fill{height:100%; border-radius:4px 0 0 4px;}
+  .bar-row .bar-val{width:70px; text-align:right; font-family:'IBM Plex Mono', monospace; font-size:11px; flex-shrink:0;}
+
+  /* Entry form */
+  .type-tabs{display:flex; gap:6px; margin:12px 0 16px; flex-wrap:wrap;}
+  .type-tab{
+    padding:8px 12px; border-radius:8px; border:1px solid var(--line);
+    background:transparent; color:var(--concrete);
+    font-family:'IBM Plex Mono', monospace; font-size:11px; text-transform:uppercase;
+    cursor:pointer;
+  }
+  .type-tab.active{background:var(--safety); border-color:var(--safety); color:var(--charcoal); font-weight:600;}
+
+  .field{margin-bottom:14px;}
+  .field label{
+    display:block; font-family:'IBM Plex Mono', monospace; font-size:10px;
+    text-transform:uppercase; letter-spacing:0.5px; color:var(--concrete); margin-bottom:6px;
+  }
+  .field input, .field select, .field textarea{
+    width:100%; padding:12px 13px; border-radius:9px; border:1px solid var(--line);
+    background:var(--charcoal-2); color:var(--paper); font-family:'IBM Plex Sans', sans-serif;
+    font-size:15px; outline:none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{border-color:var(--safety);}
+  .field textarea{resize:vertical; min-height:60px;}
+  .row-2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .toggle-group{display:flex; gap:8px;}
+  .toggle-btn{
+    flex:1; padding:11px; border-radius:9px; border:1px solid var(--line);
+    background:transparent; color:var(--concrete); font-family:'IBM Plex Mono', monospace;
+    font-size:12px; text-transform:uppercase; cursor:pointer;
+  }
+  .toggle-btn.active.buy{background:var(--ok); border-color:var(--ok); color:#fff;}
+  .toggle-btn.active.sell{background:var(--ochre); border-color:var(--ochre); color:#fff;}
+  .toggle-btn.active.paid{background:var(--ok); border-color:var(--ok); color:#fff;}
+  .toggle-btn.active.pending{background:var(--alert); border-color:var(--alert); color:#fff;}
+
+  .save-btn{
+    width:100%; padding:16px; border-radius:12px; border:none;
+    background:var(--safety); color:var(--charcoal);
+    font-family:'Oswald', sans-serif; font-size:15px; font-weight:600;
+    text-transform:uppercase; letter-spacing:0.5px; cursor:pointer; margin-top:6px;
+  }
+  .save-btn:active{transform:scale(0.98);}
+
+  .toast{
+    position:fixed; bottom:96px; left:50%; transform:translateX(-50%);
+    background:var(--ok); color:#fff; padding:11px 20px; border-radius:30px;
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.4px;
+    box-shadow:0 6px 20px rgba(0,0,0,0.3); opacity:0; pointer-events:none; transition:opacity 0.25s, transform 0.25s;
+    z-index:50; max-width:400px; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-6px);}
+
+  /* History */
+  .log-entry{
+    background:var(--charcoal-2); border:1px solid var(--line); border-radius:12px;
+    padding:13px 14px; margin-bottom:9px;
+  }
+  .log-entry .top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;}
+  .log-entry .tag{
+    font-family:'IBM Plex Mono', monospace; font-size:9px; text-transform:uppercase;
+    padding:3px 7px; border-radius:5px; letter-spacing:0.5px;
+  }
+  .tag.site-road{background:rgba(184,86,47,0.25); color:#E08659;}
+  .tag.site-crusher{background:rgba(140,140,130,0.25); color:var(--concrete-light);}
+  .tag.site-rmc{background:rgba(92,122,138,0.28); color:#9BC1D4;}
+  .tag.site-hotmix{background:rgba(242,201,76,0.22); color:var(--safety);}
+  .log-entry .date{font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--concrete);}
+  .log-entry .main-line{font-size:14px; font-weight:500; margin-bottom:2px;}
+  .log-entry .sub-line{font-size:12px; color:var(--concrete);}
+  .log-entry .amount{font-family:'IBM Plex Mono', monospace; font-size:15px; margin-top:6px;}
+  .amount.buy{color:#8FBF8F;}
+  .amount.sell{color:#E0A97E;}
+  .status-dot{display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px;}
+  .status-dot.paid{background:var(--ok);}
+  .status-dot.pending{background:var(--alert);}
+
+  .empty-state{
+    text-align:center; padding:50px 20px; color:var(--concrete);
+  }
+  .empty-state .glyph{font-size:34px; margin-bottom:10px; opacity:0.5;}
+  .empty-state p{font-size:13px; line-height:1.5; margin:0;}
+
+  .filter-row{display:flex; gap:6px; overflow-x:auto; margin-bottom:14px;}
+  .filter-chip{
+    flex-shrink:0; padding:7px 12px; border-radius:7px; border:1px solid var(--line);
+    background:transparent; color:var(--concrete); font-family:'IBM Plex Mono', monospace;
+    font-size:10px; text-transform:uppercase; cursor:pointer;
+  }
+  .filter-chip.active{background:var(--paper); color:var(--charcoal); border-color:var(--paper);}
+
+  /* Bottom nav */
+  nav.tabbar{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:480px;
+    background:var(--charcoal-2);
+    border-top:1px solid var(--line);
+    display:flex;
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+    z-index:40;
+  }
+  nav.tabbar button{
+    flex:1; background:none; border:none; color:var(--concrete);
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    padding:6px 2px; cursor:pointer;
+    font-family:'IBM Plex Mono', monospace; font-size:9px; text-transform:uppercase; letter-spacing:0.4px;
+  }
+  nav.tabbar button.active{color:var(--safety);}
+  nav.tabbar button svg{width:20px; height:20px;}
+
+  /* Sync/settings view */
+  .info-box{
+    background:var(--charcoal-2); border:1px solid var(--line); border-radius:12px;
+    padding:14px; margin-bottom:12px; font-size:13px; line-height:1.6; color:var(--concrete-light);
+  }
+  .info-box code{
+    background:var(--charcoal); padding:2px 6px; border-radius:4px; font-family:'IBM Plex Mono', monospace;
+    font-size:11px; color:var(--safety);
+  }
+  .worker-name-field{
+    background:var(--charcoal-2); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:16px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <h1>SiteLedger</h1>
+        <div class="sub" id="workerLabel">Not signed in</div>
+      </div>
+    </div>
+    <div class="sync-pill" id="syncPill"><span class="dot"></span><span id="syncText">Offline</span></div>
+  </header>
+
+  <div class="site-strip" id="siteStrip">
+    <button class="site-chip" data-site="road">Road &amp; Bridge</button>
+    <button class="site-chip" data-site="crusher">Stone Crusher</button>
+    <button class="site-chip" data-site="rmc">RMC Plant</button>
+    <button class="site-chip" data-site="hotmix">Hot Mix</button>
+  </div>
+
+  <main>
+
+    <!-- ===================== DASHBOARD ===================== -->
+    <section class="view active" id="view-dashboard">
+      <div class="range-toggle">
+        <button data-range="week" class="active">This Week</button>
+        <button data-range="month">This Month</button>
+        <button data-range="all">All Time</button>
+      </div>
+
+      <div class="hero-stat">
+        <div class="eyebrow" id="dashSiteLabel">All Sites — Net Material Value</div>
+        <div class="big"><span id="dashNet">₹0</span><small id="dashNetSub">bought − sold</small></div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card"><div class="label">Material Bought</div><div class="value" id="statBought">₹0</div></div>
+        <div class="stat-card"><div class="label">Material Sold</div><div class="value" id="statSold">₹0</div></div>
+        <div class="stat-card"><div class="label">Payments Pending</div><div class="value alert" id="statPending">₹0</div></div>
+        <div class="stat-card"><div class="label">Fuel Cost</div><div class="value" id="statFuel">₹0</div></div>
+        <div class="stat-card"><div class="label">Labor Man-Days</div><div class="value" id="statLabor">0</div></div>
+        <div class="stat-card"><div class="label">Downtime Hours</div><div class="value" id="statDowntime">0h</div></div>
+      </div>
+
+      <div class="section-title">By Site — Net Value</div>
+      <div id="siteBars"></div>
+
+      <div class="section-title">Recent Entries</div>
+      <div id="dashRecent"></div>
+    </section>
+
+    <!-- ===================== NEW ENTRY ===================== -->
+    <section class="view" id="view-entry">
+      <div class="worker-name-field">
+        <div class="field" style="margin-bottom:0;">
+          <label>Your Name</label>
+          <input type="text" id="workerNameInput" placeholder="e.g. Ramesh — Crusher Site" />
+        </div>
+      </div>
+
+      <div class="type-tabs">
+        <button class="type-tab active" data-type="material">Material</button>
+        <button class="type-tab" data-type="fuel">Fuel / Diesel</button>
+        <button class="type-tab" data-type="labor">Labor</button>
+        <button class="type-tab" data-type="downtime">Downtime</button>
+      </div>
+
+      <form id="entryForm">
+        <div class="field">
+          <label>Site</label>
+          <select id="f_site" required>
+            <option value="road">Road &amp; Bridge</option>
+            <option value="crusher">Stone Crusher</option>
+            <option value="rmc">RMC Plant</option>
+            <option value="hotmix">Hot Mix Plant</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="f_date" required />
+        </div>
+
+        <!-- MATERIAL fields -->
+        <div class="type-fields" data-group="material">
+          <div class="field">
+            <label>Transaction</label>
+            <div class="toggle-group">
+              <button type="button" class="toggle-btn buy active" data-val="buy">Buy</button>
+              <button type="button" class="toggle-btn sell" data-val="sell">Sell</button>
+            </div>
+          </div>
+          <div class="field"><label>Material</label><input type="text" id="f_material" placeholder="e.g. 20mm Aggregate, GSB, Bitumen" /></div>
+          <div class="row-2">
+            <div class="field"><label>Quantity</label><input type="number" step="any" id="f_qty" placeholder="0" /></div>
+            <div class="field"><label>Unit</label><select id="f_unit"><option>Brass</option><option>Ton</option><option>Cu.m</option><option>Bag</option><option>Litre</option><option>Trip</option></select></div>
+          </div>
+          <div class="field"><label>Rate (₹ per unit)</label><input type="number" step="any" id="f_rate" placeholder="0" /></div>
+          <div class="field"><label>Party Name</label><input type="text" id="f_party" placeholder="Contractor / supplier name" /></div>
+          <div class="row-2">
+            <div class="field"><label>Vehicle No.</label><input type="text" id="f_vehicle" placeholder="MH-27-..." /></div>
+            <div class="field">
+              <label>Payment</label>
+              <div class="toggle-group">
+                <button type="button" class="toggle-btn paid active" data-val="paid">Paid</button>
+                <button type="button" class="toggle-btn pending" data-val="pending">Pending</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FUEL fields -->
+        <div class="type-fields" data-group="fuel" style="display:none;">
+          <div class="field"><label>Vehicle / Machine</label><input type="text" id="f_fuelVehicle" placeholder="e.g. JCB-2, Tipper MH-27..." /></div>
+          <div class="row-2">
+            <div class="field"><label>Litres</label><input type="number" step="any" id="f_litres" placeholder="0" /></div>
+            <div class="field"><label>Cost (₹)</label><input type="number" step="any" id="f_fuelCost" placeholder="0" /></div>
+          </div>
+        </div>
+
+        <!-- LABOR fields -->
+        <div class="type-fields" data-group="labor" style="display:none;">
+          <div class="row-2">
+            <div class="field"><label>Workers Present</label><input type="number" id="f_workerCount" placeholder="0" /></div>
+            <div class="field"><label>Wage / Head (₹)</label><input type="number" step="any" id="f_wage" placeholder="0" /></div>
+          </div>
+        </div>
+
+        <!-- DOWNTIME fields -->
+        <div class="type-fields" data-group="downtime" style="display:none;">
+          <div class="field"><label>Machine</label><input type="text" id="f_machine" placeholder="e.g. Crusher Unit 1" /></div>
+          <div class="row-2">
+            <div class="field"><label>Hours Down</label><input type="number" step="any" id="f_downtimeHours" placeholder="0" /></div>
+            <div class="field"><label>Reason</label><input type="text" id="f_downtimeReason" placeholder="e.g. Belt repair" /></div>
+          </div>
+        </div>
+
+        <div class="field"><label>Remarks</label><textarea id="f_remarks" placeholder="Any additional note..."></textarea></div>
+
+        <button type="submit" class="save-btn">Save Entry</button>
+      </form>
+    </section>
+
+    <!-- ===================== HISTORY ===================== -->
+    <section class="view" id="view-history">
+      <div class="filter-row" id="historyFilters">
+        <button class="filter-chip active" data-filter="all">All Types</button>
+        <button class="filter-chip" data-filter="material">Material</button>
+        <button class="filter-chip" data-filter="fuel">Fuel</button>
+        <button class="filter-chip" data-filter="labor">Labor</button>
+        <button class="filter-chip" data-filter="downtime">Downtime</button>
+      </div>
+      <div id="historyList"></div>
+    </section>
+
+    <!-- ===================== SYNC / SETTINGS ===================== -->
+    <section class="view" id="view-sync">
+      <div class="section-title">Sync Status</div>
+      <div class="info-box" id="syncInfoBox">
+        Checking storage mode...
+      </div>
+
+      <div class="section-title">About This Build</div>
+      <div class="info-box">
+        This is running in <strong>local demo mode</strong> — entries are saved on this device only, in this browser.
+        To make entries sync across every worker's phone and your phone, this app needs a free Firestore (Firebase)
+        backend connected. See <code>README.md</code> in your download for the exact steps — it takes about 15–20
+        minutes, once, and costs nothing at this data volume.
+      </div>
+
+      <div class="section-title">Data on This Device</div>
+      <div class="info-box">
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+          <span>Total entries stored</span><strong id="settingsCount">0</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>Storage used</span><strong id="settingsSize">0 KB</strong>
+        </div>
+      </div>
+
+      <button class="save-btn" style="background:var(--alert); color:#fff;" id="exportBtn">Export All Data (.json)</button>
+      <button class="save-btn" style="background:transparent; border:1px solid var(--alert); color:var(--alert); margin-top:10px;" id="clearBtn">Clear All Local Data</button>
+    </section>
+
+  </main>
+
+  <nav class="tabbar">
+    <button class="active" data-view="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h4v8H3zM10 8h4v13h-4zM17 3h4v18h-4z"/></svg>
+      Dashboard
+    </button>
+    <button data-view="entry">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      New Entry
+    </button>
+    <button data-view="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v5h5M3.05 13A9 9 0 1 0 6 5.3L3 8"/></svg>
+      History
+    </button>
+    <button data-view="sync">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 005.6 15a1.65 1.65 0 00-1.51-1H4a2 2 0 010-4h.09A1.65 1.65 0 005 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 5.6a1.65 1.65 0 001-1.51V4a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019 9c.26.63.85 1.06 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      Sync
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
